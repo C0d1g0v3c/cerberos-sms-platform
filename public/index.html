@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Cerberos SMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080E1C;
+  --surface:#0E1729;
+  --surface2:#14203A;
+  --border:#1C2E4A;
+  --border2:#243656;
+  --teal:#0DD9C4;
+  --teal-dim:#0AA896;
+  --orange:#F97316;
+  --text:#E8F0FE;
+  --muted:#5B7BA8;
+  --muted2:#3D5577;
+  --success:#22C55E;
+  --error:#EF4444;
+  --warn:#F59E0B;
+  --sidebar:220px;
+  --radius:10px;
+}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;display:flex}
+a{color:inherit;text-decoration:none}
+button{cursor:pointer;font-family:inherit}
+input,textarea,select{font-family:inherit}
+
+/* SIDEBAR */
+.sidebar{
+  width:var(--sidebar);min-width:var(--sidebar);
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  position:fixed;top:0;left:0;bottom:0;
+  z-index:100;
+}
+.logo{
+  padding:24px 20px 20px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+}
+.logo-icon{
+  width:36px;height:36px;
+  background:linear-gradient(135deg,var(--teal),var(--teal-dim));
+  border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;font-weight:700;color:#000;
+  flex-shrink:0;
+}
+.logo-text{font-size:15px;font-weight:700;color:var(--text);letter-spacing:.3px}
+.logo-sub{font-size:11px;color:var(--muted);margin-top:1px}
+nav{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:2px}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:8px;
+  font-size:14px;font-weight:500;color:var(--muted);
+  cursor:pointer;transition:all .15s;border:none;background:none;width:100%;text-align:left;
+}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:rgba(13,217,196,.1);color:var(--teal);border:1px solid rgba(13,217,196,.2)}
+.nav-item svg{width:18px;height:18px;flex-shrink:0}
+.nav-section{font-size:11px;font-weight:600;color:var(--muted2);text-transform:uppercase;letter-spacing:.8px;padding:16px 12px 6px}
+.sidebar-footer{
+  padding:16px;border-top:1px solid var(--border);
+  font-size:12px;color:var(--muted);
+}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--success);display:inline-block;margin-right:6px;box-shadow:0 0 6px var(--success)}
+
+/* MAIN */
+.main{margin-left:var(--sidebar);flex:1;display:flex;flex-direction:column;min-height:100vh}
+.topbar{
+  padding:20px 28px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--surface);position:sticky;top:0;z-index:50;
+}
+.page-title{font-size:20px;font-weight:700;color:var(--text)}
+.page-sub{font-size:13px;color:var(--muted);margin-top:2px}
+.content{padding:24px 28px;flex:1}
+
+/* CARDS */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px;
+  display:flex;flex-direction:column;gap:8px;
+  position:relative;overflow:hidden;
+}
+.stat-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--accent,var(--teal));
+}
+.stat-label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.stat-value{font-size:32px;font-weight:700;color:var(--text);font-family:'JetBrains Mono',monospace;letter-spacing:-1px}
+.stat-sub{font-size:12px;color:var(--muted)}
+
+/* TABLE */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:15px;font-weight:600}
+table{width:100%;border-collapse:collapse}
+th{padding:11px 16px;text-align:left;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border);background:var(--surface2)}
+td{padding:12px 16px;font-size:14px;border-bottom:1px solid rgba(28,46,74,.5)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(13,217,196,.03)}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.badge-activa   {background:rgba(13,217,196,.12);color:var(--teal)}
+.badge-completada{background:rgba(34,197,94,.12);color:var(--success)}
+.badge-pausada  {background:rgba(245,158,11,.12);color:var(--warn)}
+.badge-cancelada{background:rgba(239,68,68,.12);color:var(--error)}
+.badge-borrador {background:rgba(91,123,168,.12);color:var(--muted)}
+.badge-entregado{background:rgba(34,197,94,.12);color:var(--success)}
+.badge-enviado  {background:rgba(13,217,196,.12);color:var(--teal)}
+.badge-pendiente{background:rgba(245,158,11,.12);color:var(--warn)}
+.badge-fallido  {background:rgba(239,68,68,.12);color:var(--error)}
+
+/* PROGRESS BAR */
+.progress-wrap{background:var(--border);border-radius:4px;height:6px;overflow:hidden;min-width:100px}
+.progress-bar{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--teal),var(--teal-dim));transition:width .4s}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:8px;font-size:14px;font-weight:600;border:none;transition:all .15s}
+.btn-primary{background:var(--teal);color:#000}
+.btn-primary:hover{background:var(--teal-dim)}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border2)}
+.btn-secondary:hover{border-color:var(--teal);color:var(--teal)}
+.btn-danger{background:rgba(239,68,68,.1);color:var(--error);border:1px solid rgba(239,68,68,.2)}
+.btn-danger:hover{background:rgba(239,68,68,.2)}
+.btn-sm{padding:6px 12px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* FORMS */
+.form-group{margin-bottom:16px}
+label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
+input[type=text],input[type=tel],textarea,select{
+  width:100%;padding:10px 14px;
+  background:var(--surface2);border:1px solid var(--border2);
+  border-radius:8px;color:var(--text);font-size:14px;
+  outline:none;transition:border .15s;
+}
+input:focus,textarea:focus,select:focus{border-color:var(--teal)}
+textarea{resize:vertical;min-height:90px}
+.char-count{font-size:12px;color:var(--muted);text-align:right;margin-top:4px}
+.field-hint{font-size:12px;color:var(--muted);margin-top:4px}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:14px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto}
+.modal-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:17px;font-weight:700}
+.modal-close{background:var(--surface2);border:1px solid var(--border2);color:var(--muted);border-radius:6px;padding:4px 10px;font-size:16px}
+.modal-body{padding:24px}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end}
+
+/* ALERTS */
+.alert{padding:12px 16px;border-radius:8px;font-size:14px;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.alert-success{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);color:var(--success)}
+.alert-error{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);color:var(--error)}
+.alert-info{background:rgba(13,217,196,.08);border:1px solid rgba(13,217,196,.2);color:var(--teal)}
+
+/* SEARCH */
+.search-wrap{position:relative;display:inline-block}
+.search-wrap input{padding-left:36px;width:240px}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+
+/* TABS */
+.tabs{display:flex;gap:4px;background:var(--surface2);border-radius:9px;padding:4px;margin-bottom:20px}
+.tab{flex:1;padding:8px 12px;border-radius:6px;border:none;background:none;color:var(--muted);font-size:14px;font-weight:500;cursor:pointer;transition:all .15s;text-align:center}
+.tab.active{background:var(--surface);color:var(--teal);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-icon{font-size:48px;margin-bottom:12px;opacity:.4}
+.empty h3{font-size:16px;font-weight:600;color:var(--text);margin-bottom:6px}
+.empty p{font-size:14px}
+
+/* UPLOAD ZONE */
+.upload-zone{
+  border:2px dashed var(--border2);border-radius:10px;
+  padding:32px;text-align:center;cursor:pointer;
+  transition:all .2s;color:var(--muted);
+}
+.upload-zone:hover{border-color:var(--teal);color:var(--teal)}
+
+/* TOOLTIP */
+.tooltip{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .main{margin-left:0}
+  .stat-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const API = '/api';
+
+// ── Helpers ────────────────────────────────────────────────────────
+const api = async (path, opts = {}) => {
+  const r = await fetch(`${API}${path}`, {
+    headers: { 'Content-Type': 'application/json', ...opts.headers },
+    ...opts,
+    body: opts.body && typeof opts.body === 'object' && !(opts.body instanceof FormData)
+      ? JSON.stringify(opts.body) : opts.body,
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || `Error ${r.status}`);
+  return data;
+};
+
+const fmt = (n) => Number(n || 0).toLocaleString('es-MX');
+const pct = (a, b) => b > 0 ? Math.round((a / b) * 100) : 0;
+const fdate = (d) => d ? new Date(d).toLocaleString('es-MX', { dateStyle:'short', timeStyle:'short' }) : '—';
+
+// ── SVG Icons ──────────────────────────────────────────────────────
+const Icon = ({ d, size = 18, stroke = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    {Array.isArray(d) ? d.map((p, i) => <path key={i} d={p}/>) : <path d={d}/>}
+  </svg>
+);
+const icons = {
+  dashboard: ['M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z','M9 22V12h6v10'],
+  campaigns: ['M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z','M22 6l-10 7L2 6'],
+  contacts:  ['M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2','M23 21v-2a4 4 0 0 0-3-3.87','M16 3.13a4 4 0 0 1 0 7.75','M9 7m-4 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0'],
+  send:      'M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z',
+  settings:  ['M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z','M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'],
+  plus:      'M12 5v14M5 12h14',
+  upload:    ['M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4','M17 8l-5-5-5 5','M12 3v12'],
+  play:      'M5 3l14 9-14 9V3z',
+  pause:     ['M6 4h4v16H6z','M14 4h4v16h-4z'],
+  stop:      'M18 6L6 18M6 6l12 12',
+  search:    ['M11 17.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z','M16.5 16.5l4.5 4.5'],
+  check:     'M20 6L9 17l-5-5',
+  x:         'M18 6L6 18M6 6l12 12',
+  msg:       ['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'],
+  users:     ['M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2','M9 7m-4 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0'],
+  refresh:   'M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15',
+  trash:     ['M3 6h18','M19 6l-1 14H6L5 6','M9 6V4h6v2'],
+};
+
+// ── Badge de estado ────────────────────────────────────────────────
+const StatusBadge = ({ s }) => {
+  const labels = { activa:'Activa', completada:'Completada', pausada:'Pausada', cancelada:'Cancelada', borrador:'Borrador', entregado:'Entregado', enviado:'Enviado', pendiente:'Pendiente', fallido:'Fallido' };
+  return <span className={`badge badge-${s}`}>{labels[s] || s}</span>;
+};
+
+// ── Progress Bar ───────────────────────────────────────────────────
+const ProgressBar = ({ value, total }) => {
+  const p = pct(value, total);
+  return (
+    <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+      <div className="progress-wrap" style={{ flex:1 }}>
+        <div className="progress-bar" style={{ width:`${p}%` }}/>
+      </div>
+      <span style={{ fontSize:12, color:'var(--muted)', minWidth:32 }}>{p}%</span>
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════
+// VISTA: DASHBOARD
+// ══════════════════════════════════════════════════════════════════
+const Dashboard = () => {
+  const [stats, setStats] = React.useState(null);
+  const [loading, setLoading] = React.useState(true);
+
+  const load = async () => {
+    try { setStats(await api('/stats')); }
+    catch(e) { console.error(e); }
+    finally { setLoading(false); }
+  };
+
+  React.useEffect(() => { load(); const t = setInterval(load, 10000); return () => clearInterval(t); }, []);
+
+  if (loading) return <div style={{padding:40,color:'var(--muted)',textAlign:'center'}}>Cargando estadísticas…</div>;
+  if (!stats) return <div className="alert alert-error">No se pudo conectar con el servidor.</div>;
+
+  const t = stats.totales;
+  const h = stats.hoy;
+
+  return (
+    <>
+      <div className="stat-grid">
+        <div className="stat-card" style={{'--accent':'var(--teal)'}}>
+          <div className="stat-label">Total enviados</div>
+          <div className="stat-value">{fmt(t.total_envios)}</div>
+          <div className="stat-sub">+{fmt(h.total_hoy)} hoy</div>
+        </div>
+        <div className="stat-card" style={{'--accent':'var(--success)'}}>
+          <div className="stat-label">Entregados</div>
+          <div className="stat-value">{fmt(t.entregados)}</div>
+          <div className="stat-sub">{pct(t.entregados, t.total_envios)}% tasa de entrega</div>
+        </div>
+        <div className="stat-card" style={{'--accent':'var(--error)'}}>
+          <div className="stat-label">Fallidos</div>
+          <div className="stat-value">{fmt(t.fallidos)}</div>
+          <div className="stat-sub">{pct(t.fallidos, t.total_envios)}% tasa de fallo</div>
+        </div>
+        <div className="stat-card" style={{'--accent':'var(--orange)'}}>
+          <div className="stat-label">Campañas activas</div>
+          <div className="stat-value">{stats.campanas_activas}</div>
+          <div className="stat-sub">En este momento</div>
+        </div>
+      </div>
+
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">Últimas campañas</span>
+        </div>
+        {stats.ultimas_campanas.length === 0 ? (
+          <div className="empty"><div className="empty-icon">📭</div><h3>Sin campañas aún</h3><p>Crea tu primera campaña para comenzar a enviar.</p></div>
+        ) : (
+          <table>
+            <thead><tr><th>Campaña</th><th>Estado</th><th>Enviados</th><th>Entregados</th><th>Progreso</th><th>Fecha</th></tr></thead>
+            <tbody>
+              {stats.ultimas_campanas.map(c => (
+                <tr key={c.id}>
+                  <td style={{fontWeight:600}}>{c.nombre}</td>
+                  <td><StatusBadge s={c.status}/></td>
+                  <td style={{fontFamily:'JetBrains Mono',fontSize:13}}>{fmt(c.enviados)}/{fmt(c.total)}</td>
+                  <td style={{fontFamily:'JetBrains Mono',fontSize:13,color:'var(--success)'}}>{fmt(c.entregados)}</td>
+                  <td style={{minWidth:140}}><ProgressBar value={c.enviados} total={c.total}/></td>
+                  <td style={{color:'var(--muted)',fontSize:13}}>{fdate(c.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════
+// VISTA: CAMPAÑAS
+// ══════════════════════════════════════════════════════════════════
+const Campanas = () => {
+  const [campanas, setCampanas] = React.useState([]);
+  const [loading, setLoading]   = React.useState(true);
+  const [modal, setModal]       = React.useState(false);
+  const [detalle, setDetalle]   = React.useState(null);
+  const [msg, setMsg]           = React.useState(null);
+
+  const load = async () => {
+    try { setCampanas(await api('/campanas')); }
+    catch(e) { setMsg({ tipo:'error', texto: e.message }); }
+    finally { setLoading(false); }
+  };
+
+  React.useEffect(() => { load(); const t = setInterval(load, 8000); return () => clearInterval(t); }, []);
+
+  const accion = async (id, acto) => {
+    try {
+      const r = await api(`/campanas/${id}/${acto}`, { method:'POST' });
+      setMsg({ tipo:'success', texto: r.mensaje || `Campaña ${acto} correctamente.` });
+      load();
+    } catch(e) { setMsg({ tipo:'error', texto: e.message }); }
+  };
+
+  const verDetalle = async (id) => {
+    try { setDetalle(await api(`/campanas/${id}`)); }
+    catch(e) { setMsg({ tipo:'error', texto: e.message }); }
+  };
+
+  return (
+    <>
+      {msg && <div className={`alert alert-${msg.tipo}`}><Icon d={msg.tipo==='success'?icons.check:icons.x}/>{msg.texto}</div>}
+
+      <div style={{display:'flex',justifyContent:'flex-end',marginBottom:16}}>
+        <button className="btn btn-primary" onClick={() => setModal(true)}>
+          <Icon d={icons.plus} size={16}/> Nueva campaña
+        </button>
+      </div>
+
+      <div className="card">
+        <div className="card-header"><span className="card-title">Todas las campañas</span></div>
+        {loading ? <div style={{padding:40,textAlign:'center',color:'var(--muted)'}}>Cargando…</div>
+        : campanas.length === 0 ? (
+          <div className="empty"><div className="empty-icon">📣</div><h3>Sin campañas</h3><p>Crea una campaña para empezar a enviar mensajes masivos.</p></div>
+        ) : (
+          <table>
+            <thead><tr><th>Nombre</th><th>Estado</th><th>Total</th><th>Enviados</th><th>Entregados</th><th>Fallidos</th><th>Progreso</th><th>Fecha</th><th>Acciones</th></tr></thead>
+            <tbody>
+              {campanas.map(c => (
+                <tr key={c.id}>
+                  <td style={{fontWeight:600,cursor:'pointer',color:'var(--teal)'}} onClick={() => verDetalle(c.id)}>{c.nombre}</td>
+                  <td><StatusBadge s={c.status}/></td>
+                  <td style={{fontFamily:'JetBrains Mono',fontSize:13}}>{fmt(c.total)}</td>
+                  <td style={{fontFamily:'JetBrains Mono',fontSize:13}}>{fmt(c.enviados)}</td>
+                  <td style={{fontFamily:'JetBrains Mono',fontSize:13,color:'var(--success)'}}>{fmt(c.entregados)}</td>
+                  <td style={{fontFamily:'JetBrains Mono',fontSize:13,color:'var(--error)'}}>{fmt(c.fallidos)}</td>
+                  <td style={{minWidth:120}}><ProgressBar value={c.enviados} total={c.total}/></td>
+                  <td style={{color:'var(--muted)',fontSize:13}}>{fdate(c.created_at)}</td>
+                  <td>
+                    <div style={{display:'flex',gap:6}}>
+                      {['borrador','pausada'].includes(c.status) && (
+                        <button className="btn btn-sm btn-primary" onClick={() => accion(c.id,'iniciar')}>
+                          <Icon d={icons.play} size={13}/> Iniciar
+                        </button>
+                      )}
+                      {c.status === 'activa' && (
+                        <button className="btn btn-sm btn-secondary" onClick={() => accion(c.id,'pausar')}>
+                          <Icon d={icons.pause} size={13}/> Pausar
+                        </button>
+                      )}
+                      {['activa','pausada'].includes(c.status) && (
+                        <button className="btn btn-sm btn-danger" onClick={() => { if(confirm('¿Cancelar esta campaña?')) accion(c.id,'cancelar'); }}>
+                          <Icon d={icons.stop} size={13}/>
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {modal && <ModalNuevaCampana onClose={() => { setModal(false); load(); }} />}
+      {detalle && <ModalDetalleCampana campana={detalle} onClose={() => setDetalle(null)} />}
+    </>
+  );
+};
+
+// Modal crear campaña
+const ModalNuevaCampana = ({ onClose }) => {
+  const [paso, setPaso]         = React.useState(1);
+  const [nombre, setNombre]     = React.useState('');
+  const [mensaje, setMensaje]   = React.useState('');
+  const [contactos, setContactos] = React.useState([]);
+  const [seleccionados, setSeleccionados] = React.useState([]);
+  const [loading, setLoading]   = React.useState(false);
+  const [err, setErr]           = React.useState('');
+  const [q, setQ]               = React.useState('');
+
+  React.useEffect(() => {
+    api(`/contactos?limit=200&q=${q}`).then(r => setContactos(r.data || [])).catch(console.error);
+  }, [q]);
+
+  const toggle = (id) => setSeleccionados(prev =>
+    prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+  );
+
+  const crear = async () => {
+    if (!nombre || !mensaje || seleccionados.length === 0) return setErr('Completa todos los campos y selecciona al menos un contacto.');
+    setLoading(true); setErr('');
+    try {
+      await api('/campanas', { method:'POST', body: { nombre, mensaje, contactos: seleccionados } });
+      onClose();
+    } catch(e) { setErr(e.message); }
+    finally { setLoading(false); }
+  };
+
+  const smsCount = Math.ceil(mensaje.length / 160);
+
+  return (
+    <div className="overlay">
+      <div className="modal">
+        <div className="modal-header">
+          <span className="modal-title">{paso === 1 ? '1/2 — Mensaje de campaña' : '2/2 — Selecciona contactos'}</span>
+          <button className="modal-close" onClick={onClose}>✕</button>
+        </div>
+        <div className="modal-body">
+          {err && <div className="alert alert-error">{err}</div>}
+
+          {paso === 1 ? (
+            <>
+              <div className="form-group">
+                <label>Nombre de la campaña</label>
+                <input type="text" placeholder="Ej: Promo Julio 2024" value={nombre} onChange={e => setNombre(e.target.value)}/>
+              </div>
+              <div className="form-group">
+                <label>Mensaje SMS</label>
+                <textarea placeholder="Escribe tu mensaje aquí. Incluye siempre cómo darse de baja, Ej: Responde STOP para no recibir más mensajes." value={mensaje} onChange={e => setMensaje(e.target.value)} rows={5}/>
+                <div className="char-count">{mensaje.length} chars · {smsCount} SMS{smsCount > 1 ? ' (mensajes encadenados)' : ''}</div>
+                <div className="field-hint">💡 Evita mayúsculas excesivas, signos de admiración repetidos y palabras como GRATIS para no ser filtrado como spam.</div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div style={{marginBottom:12}} className="search-wrap">
+                <span className="search-icon"><Icon d={icons.search} size={15}/></span>
+                <input type="text" placeholder="Buscar contacto…" value={q} onChange={e => setQ(e.target.value)}/>
+              </div>
+              <div style={{fontSize:13,color:'var(--muted)',marginBottom:10}}>
+                {seleccionados.length} de {contactos.length} seleccionados
+              </div>
+              <div style={{maxHeight:300,overflowY:'auto',border:'1px solid var(--border)',borderRadius:8}}>
+                {contactos.length === 0 ? (
+                  <div style={{padding:20,textAlign:'center',color:'var(--muted)'}}>Sin contactos. Importa contactos primero.</div>
+                ) : (
+                  <table>
+                    <thead><tr><th style={{width:40}}></th><th>Nombre</th><th>Número</th></tr></thead>
+                    <tbody>
+                      {contactos.filter(c => !c.opt_out).map(c => (
+                        <tr key={c.id} style={{cursor:'pointer'}} onClick={() => toggle(c.id)}>
+                          <td><input type="checkbox" checked={seleccionados.includes(c.id)} onChange={() => toggle(c.id)} onClick={e => e.stopPropagation()}/></td>
+                          <td>{c.nombre || <span style={{color:'var(--muted)'}}>—</span>}</td>
+                          <td style={{fontFamily:'JetBrains Mono',fontSize:12}}>{c.numero}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+              <div style={{marginTop:8,display:'flex',gap:8}}>
+                <button className="btn btn-sm btn-secondary" onClick={() => setSeleccionados(contactos.filter(c=>!c.opt_out).map(c=>c.id))}>Seleccionar todos</button>
+                <button className="btn btn-sm btn-secondary" onClick={() => setSeleccionados([])}>Ninguno</button>
+              </div>
+            </>
+          )}
+        </div>
+        <div className="modal-footer">
+          {paso === 2 && <button className="btn btn-secondary" onClick={() => setPaso(1)}>Atrás</button>}
+          <button className="btn btn-secondary" onClick={onClose}>Cancelar</button>
+          {paso === 1
+            ? <button className="btn btn-primary" onClick={() => { if(!nombre||!mensaje) return setErr('Completa nombre y mensaje.'); setErr(''); setPaso(2); }}>Siguiente →</button>
+            : <button className="btn btn-primary" disabled={loading} onClick={crear}>{loading ? 'Creando…' : '✓ Crear campaña'}</button>
+          }
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const ModalDetalleCampana = ({ campana, onClose }) => (
+  <div className="overlay">
+    <div className="modal" style={{maxWidth:700}}>
+      <div className="modal-header">
+        <span className="modal-title">{campana.nombre}</span>
+        <button className="modal-close" onClick={onClose}>✕</button>
+      </div>
+      <div className="modal-body">
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr 1fr',gap:12,marginBottom:20}}>
+          {[['Total',campana.total,'var(--teal)'],['Enviados',campana.enviados,'var(--text)'],['Entregados',campana.entregados,'var(--success)'],['Fallidos',campana.fallidos,'var(--error)']].map(([l,v,c])=>(
+            <div key={l} style={{background:'var(--surface2)',border:'1px solid var(--border)',borderRadius:8,padding:'12px 14px'}}>
+              <div style={{fontSize:11,color:'var(--muted)',fontWeight:600,textTransform:'uppercase'}}>{l}</div>
+              <div style={{fontSize:22,fontWeight:700,color:c,fontFamily:'JetBrains Mono'}}>{fmt(v)}</div>
+            </div>
+          ))}
+        </div>
+        <div style={{maxHeight:320,overflowY:'auto',border:'1px solid var(--border)',borderRadius:8}}>
+          <table>
+            <thead><tr><th>Nombre</th><th>Número</th><th>Estado</th><th>Enviado</th><th>Entregado</th></tr></thead>
+            <tbody>
+              {(campana.envios||[]).map(e => (
+                <tr key={e.id}>
+                  <td>{e.nombre||'—'}</td>
+                  <td style={{fontFamily:'JetBrains Mono',fontSize:12}}>{e.numero}</td>
+                  <td><StatusBadge s={e.status}/></td>
+                  <td style={{fontSize:12,color:'var(--muted)'}}>{fdate(e.enviado_at)}</td>
+                  <td style={{fontSize:12,color:'var(--muted)'}}>{fdate(e.entregado_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div className="modal-footer"><button className="btn btn-secondary" onClick={onClose}>Cerrar</button></div>
+    </div>
+  </div>
+);
+
+// ══════════════════════════════════════════════════════════════════
+// VISTA: CONTACTOS
+// ══════════════════════════════════════════════════════════════════
+const Contactos = () => {
+  const [data, setData]      = React.useState([]);
+  const [total, setTotal]    = React.useState(0);
+  const [loading, setLoading]= React.useState(true);
+  const [q, setQ]            = React.useState('');
+  const [msg, setMsg]        = React.useState(null);
+  const [nuevo, setNuevo]    = React.useState({ nombre:'', numero:'' });
+  const [csvLoading, setCsvLoading] = React.useState(false);
+  const [tab, setTab]        = React.useState('lista');
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const r = await api(`/contactos?limit=100&q=${q}`);
+      setData(r.data); setTotal(r.total);
+    } catch(e) { setMsg({ tipo:'error', texto: e.message }); }
+    finally { setLoading(false); }
+  };
+
+  React.useEffect(() => { load(); }, [q]);
+
+  const agregar = async () => {
+    if (!nuevo.numero) return setMsg({ tipo:'error', texto:'El número es obligatorio.' });
+    try {
+      await api('/contactos', { method:'POST', body: nuevo });
+      setMsg({ tipo:'success', texto:'Contacto agregado.' });
+      setNuevo({ nombre:'', numero:'' }); load();
+    } catch(e) { setMsg({ tipo:'error', texto: e.message }); }
+  };
+
+  const optout = async (id) => {
+    if (!confirm('¿Marcar este contacto como opt-out? Ya no recibirá mensajes.')) return;
+    try { await api(`/contactos/${id}`, { method:'DELETE' }); load(); }
+    catch(e) { setMsg({ tipo:'error', texto: e.message }); }
+  };
+
+  const subirCSV = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const form = new FormData(); form.append('archivo', file);
+    setCsvLoading(true);
+    try {
+      const r = await api('/contactos/csv', { method:'POST', headers:{}, body: form });
+      setMsg({ tipo:'success', texto: `✓ Importados: ${r.importados} | Duplicados: ${r.duplicados} | Inválidos: ${r.invalidos}` });
+      load();
+    } catch(e) { setMsg({ tipo:'error', texto: e.message }); }
+    finally { setCsvLoading(false); e.target.value = ''; }
+  };
+
+  return (
+    <>
+      {msg && <div className={`alert alert-${msg.tipo}`}><Icon d={msg.tipo==='success'?icons.check:icons.x}/>{msg.texto}</div>}
+
+      <div className="tabs">
+        <button className={`tab ${tab==='lista'?'active':''}`} onClick={() => setTab('lista')}>Lista de contactos ({fmt(total)})</button>
+        <button className={`tab ${tab==='agregar'?'active':''}`} onClick={() => setTab('agregar')}>Agregar contacto</button>
+        <button className={`tab ${tab==='csv'?'active':''}`} onClick={() => setTab('csv')}>Importar CSV</button>
+      </div>
+
+      {tab === 'lista' && (
+        <div className="card">
+          <div className="card-header">
+            <span className="card-title">Contactos activos</span>
+            <div className="search-wrap">
+              <span className="search-icon"><Icon d={icons.search} size={15}/></span>
+              <input type="text" placeholder="Buscar por nombre o número…" value={q} onChange={e => setQ(e.target.value)}/>
+            </div>
+          </div>
+          {loading ? <div style={{padding:40,textAlign:'center',color:'var(--muted)'}}>Cargando…</div>
+          : data.length === 0 ? (
+            <div className="empty"><div className="empty-icon">👥</div><h3>Sin contactos</h3><p>Agrega contactos individuales o importa un CSV.</p></div>
+          ) : (
+            <table>
+              <thead><tr><th>Nombre</th><th>Número</th><th>Estado</th><th>Agregado</th><th></th></tr></thead>
+              <tbody>
+                {data.map(c => (
+                  <tr key={c.id}>
+                    <td style={{fontWeight:500}}>{c.nombre || <span style={{color:'var(--muted)'}}>Sin nombre</span>}</td>
+                    <td style={{fontFamily:'JetBrains Mono',fontSize:13}}>{c.numero}</td>
+                    <td>{c.opt_out ? <span className="badge badge-cancelada">Opt-out</span> : <span className="badge badge-activa">Activo</span>}</td>
+                    <td style={{color:'var(--muted)',fontSize:13}}>{fdate(c.created_at)}</td>
+                    <td>
+                      {!c.opt_out && <button className="btn btn-sm btn-danger" onClick={() => optout(c.id)}>Dar de baja</button>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {tab === 'agregar' && (
+        <div className="card">
+          <div className="card-header"><span className="card-title">Agregar contacto</span></div>
+          <div style={{padding:24,maxWidth:440}}>
+            <div className="form-group">
+              <label>Nombre (opcional)</label>
+              <input type="text" placeholder="Nombre del contacto" value={nuevo.nombre} onChange={e => setNuevo({...nuevo, nombre:e.target.value})}/>
+            </div>
+            <div className="form-group">
+              <label>Número de teléfono</label>
+              <input type="tel" placeholder="10 dígitos o +52..." value={nuevo.numero} onChange={e => setNuevo({...nuevo, numero:e.target.value})}/>
+              <div className="field-hint">Acepta formatos: 5512345678, +525512345678</div>
+            </div>
+            <button className="btn btn-primary" onClick={agregar}><Icon d={icons.plus} size={15}/> Agregar</button>
+          </div>
+        </div>
+      )}
+
+      {tab === 'csv' && (
+        <div className="card">
+          <div className="card-header"><span className="card-title">Importar desde CSV</span></div>
+          <div style={{padding:24}}>
+            <div className="alert alert-info" style={{marginBottom:20}}>
+              <Icon d={icons.msg}/>
+              <div>El CSV debe tener columnas <strong>numero</strong> y <strong>nombre</strong> (nombre es opcional). También acepta: telefono, phone, cel.</div>
+            </div>
+            <label className="upload-zone" style={{display:'block'}}>
+              <div style={{fontSize:32,marginBottom:8}}>📤</div>
+              <div style={{fontWeight:600,marginBottom:4}}>{csvLoading ? 'Importando…' : 'Haz clic para seleccionar tu CSV'}</div>
+              <div style={{fontSize:13}}>O arrastra el archivo aquí</div>
+              <input type="file" accept=".csv" style={{display:'none'}} onChange={subirCSV} disabled={csvLoading}/>
+            </label>
+            <div style={{marginTop:16,fontSize:13,color:'var(--muted)'}}>
+              <strong>Ejemplo de CSV válido:</strong>
+              <pre style={{marginTop:6,background:'var(--surface2)',padding:10,borderRadius:6,fontFamily:'JetBrains Mono',fontSize:12,color:'var(--text)',overflowX:'auto'}}>
+{`numero,nombre\n5512345678,Juan García\n5587654321,María López\n+525533221100,Pedro Ruiz`}
+              </pre>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════
+// VISTA: ENVÍO INDIVIDUAL
+// ══════════════════════════════════════════════════════════════════
+const EnvioIndividual = () => {
+  const [numero, setNumero]   = React.useState('');
+  const [nombre, setNombre]   = React.useState('');
+  const [mensaje, setMensaje] = React.useState('');
+  const [loading, setLoading] = React.useState(false);
+  const [msg, setMsg]         = React.useState(null);
+
+  const enviar = async () => {
+    if (!numero || !mensaje) return setMsg({ tipo:'error', texto:'Número y mensaje son obligatorios.' });
+    setLoading(true); setMsg(null);
+    try {
+      await api('/sms/send', { method:'POST', body: { numero, nombre, mensaje } });
+      setMsg({ tipo:'success', texto:'✓ Mensaje enviado y registrado correctamente.' });
+      setNumero(''); setNombre(''); setMensaje('');
+    } catch(e) { setMsg({ tipo:'error', texto: e.message }); }
+    finally { setLoading(false); }
+  };
+
+  const smsCount = Math.ceil((mensaje.length || 1) / 160);
+
+  return (
+    <div style={{maxWidth:540}}>
+      {msg && <div className={`alert alert-${msg.tipo}`}><Icon d={msg.tipo==='success'?icons.check:icons.x}/>{msg.texto}</div>}
+      <div className="card">
+        <div className="card-header"><span className="card-title">Enviar mensaje SMS</span></div>
+        <div style={{padding:24}}>
+          <div className="form-group">
+            <label>Número de destino</label>
+            <input type="tel" placeholder="5512345678 o +52..." value={numero} onChange={e => setNumero(e.target.value)}/>
+          </div>
+          <div className="form-group">
+            <label>Nombre del destinatario (opcional)</label>
+            <input type="text" placeholder="Para registro en base de datos" value={nombre} onChange={e => setNombre(e.target.value)}/>
+          </div>
+          <div className="form-group">
+            <label>Mensaje</label>
+            <textarea placeholder="Escribe el mensaje…" value={mensaje} onChange={e => setMensaje(e.target.value)} rows={5}/>
+            <div className="char-count">{mensaje.length}/1600 caracteres · {smsCount} SMS</div>
+          </div>
+          <button className="btn btn-primary" disabled={loading} onClick={enviar} style={{width:'100%',justifyContent:'center'}}>
+            <Icon d={icons.send} size={15}/>
+            {loading ? 'Enviando…' : 'Enviar mensaje'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ══════════════════════════════════════════════════════════════════
+// SIDEBAR + APP PRINCIPAL
+// ══════════════════════════════════════════════════════════════════
+const navItems = [
+  { id:'dashboard',  label:'Inicio',          icon: icons.dashboard },
+  { id:'campanas',   label:'Campañas',         icon: icons.campaigns },
+  { id:'contactos',  label:'Contactos',        icon: icons.contacts  },
+  { id:'envio',      label:'Envío individual', icon: icons.send      },
+  { id:'ajustes',    label:'Ajustes',          icon: icons.settings  },
+];
+
+const pageTitles = {
+  dashboard: { title:'Panel principal',   sub:'Resumen de actividad de la plataforma' },
+  campanas:  { title:'Campañas SMS',      sub:'Gestiona y monitorea tus envíos masivos' },
+  contactos: { title:'Contactos',         sub:'Gestiona tu base de destinatarios' },
+  envio:     { title:'Envío individual',  sub:'Envía un mensaje puntual a un número' },
+  ajustes:   { title:'Ajustes',           sub:'Configura tu API Key y preferencias' },
+};
+
+
+// ══════════════════════════════════════════════════════════════════
+// VISTA: AJUSTES
+// ══════════════════════════════════════════════════════════════════
+const Ajustes = () => {
+  const [config, setConfig]   = React.useState(null);
+  const [apiKey, setApiKey]   = React.useState("");
+  const [sender, setSender]   = React.useState("");
+  const [loading, setLoading] = React.useState(true);
+  const [saving, setSaving]   = React.useState(false);
+  const [savingSender, setSavingSender] = React.useState(false);
+  const [msg, setMsg]         = React.useState(null);
+  const [show, setShow]       = React.useState(false);
+
+  React.useEffect(() => {
+    api("/config").then(c => {
+      setConfig(c);
+      setSender(c?.mocean_from?.valor || "");
+      setLoading(false);
+    }).catch(console.error);
+  }, []);
+
+  const guardar = async () => {
+    if (!apiKey.trim()) return setMsg({ tipo:"error", texto:"El API Token no puede estar vacío." });
+    setSaving(true); setMsg(null);
+    try {
+      await api("/config", { method:"POST", body: { clave:"mocean_api_token", valor: apiKey.trim() } });
+      setMsg({ tipo:"success", texto:"✓ API Token guardado correctamente." });
+      setApiKey(""); setShow(false);
+      const c = await api("/config"); setConfig(c);
+    } catch(e) { setMsg({ tipo:"error", texto: e.message }); }
+    finally { setSaving(false); }
+  };
+
+  const guardarSender = async () => {
+    if (!sender.trim()) return setMsg({ tipo:"error", texto:"El remitente no puede estar vacío." });
+    setSavingSender(true); setMsg(null);
+    try {
+      await api("/config", { method:"POST", body: { clave:"mocean_from", valor: sender.trim() } });
+      setMsg({ tipo:"success", texto:"✓ Remitente guardado correctamente." });
+      const c = await api("/config"); setConfig(c);
+    } catch(e) { setMsg({ tipo:"error", texto: e.message }); }
+    finally { setSavingSender(false); }
+  };
+
+  const cfg = config?.mocean_api_token;
+
+  return (
+    React.createElement("div", { style:{maxWidth:560} },
+      msg && React.createElement("div", { className:`alert alert-${msg.tipo}` }, msg.texto),
+      React.createElement("div", { className:"card" },
+        React.createElement("div", { className:"card-header" },
+          React.createElement("span", { className:"card-title" }, "Mocean — API Token")
+        ),
+        React.createElement("div", { style:{padding:24} },
+          loading
+            ? React.createElement("div", { style:{color:"var(--muted)"} }, "Cargando...")
+            : React.createElement(React.Fragment, null,
+                React.createElement("div", { style:{marginBottom:20,padding:"14px 16px",background:"var(--surface2)",border:"1px solid var(--border)",borderRadius:8} },
+                  React.createElement("div", { style:{fontSize:12,color:"var(--muted)",marginBottom:6,fontWeight:600,textTransform:"uppercase"} }, "Estado actual"),
+                  cfg?.configurado
+                    ? React.createElement("div", { style:{display:"flex",alignItems:"center",gap:10} },
+                        React.createElement("span", { className:"badge badge-activa" }, "Configurada"),
+                        React.createElement("span", { style:{fontFamily:"JetBrains Mono",fontSize:13,color:"var(--text)"} }, cfg.valor)
+                      )
+                    : React.createElement("span", { className:"badge badge-cancelada" }, "Sin configurar")
+                ),
+                React.createElement("div", { className:"form-group" },
+                  React.createElement("label", null, "Nuevo API Token"),
+                  React.createElement("div", { style:{display:"flex",gap:8} },
+                    React.createElement("input", {
+                      type: show ? "text" : "password",
+                      placeholder:"Pega tu API Token de Mocean",
+                      value: apiKey,
+                      onChange: e => setApiKey(e.target.value),
+                      style:{flex:1}
+                    }),
+                    React.createElement("button", { className:"btn btn-secondary", style:{flexShrink:0}, onClick:()=>setShow(!show) }, show ? "Ocultar" : "Ver")
+                  ),
+                  React.createElement("div", { className:"field-hint" }, "Encuéntralo en dashboard.moceanapi.com → API Token")
+                ),
+                React.createElement("button", { className:"btn btn-primary", disabled:saving||!apiKey.trim(), onClick:guardar, style:{width:"100%",justifyContent:"center"} },
+                  saving ? "Guardando..." : "Guardar API Token"
+                )
+              )
+        )
+      ),
+      !loading && React.createElement("div", { className:"card", style:{marginTop:20} },
+        React.createElement("div", { className:"card-header" },
+          React.createElement("span", { className:"card-title" }, "Mocean — Remitente")
+        ),
+        React.createElement("div", { style:{padding:24} },
+          React.createElement("div", { className:"form-group" },
+            React.createElement("label", null, "Sender ID (mocean-from)"),
+            React.createElement("input", {
+              type:"text",
+              placeholder:"Cerberos",
+              value: sender,
+              onChange: e => setSender(e.target.value),
+              maxLength: 15,
+              style:{width:"100%"}
+            }),
+            React.createElement("div", { className:"field-hint" }, "Aparece como remitente del SMS. Sujeto a las reglas de Sender ID de tu cuenta Mocean.")
+          ),
+          React.createElement("button", { className:"btn btn-primary", disabled:savingSender||!sender.trim(), onClick:guardarSender, style:{width:"100%",justifyContent:"center"} },
+            savingSender ? "Guardando..." : "Guardar Remitente"
+          )
+        )
+      )
+    )
+  );
+};
+
+const App = () => {
+  const [page, setPage] = React.useState('dashboard');
+  const pt = pageTitles[page];
+
+  const views = { dashboard: Dashboard, campanas: Campanas, contactos: Contactos, envio: EnvioIndividual, ajustes: Ajustes };
+  const View = views[page];
+
+  return (
+    <>
+      {/* SIDEBAR */}
+      <aside className="sidebar">
+        <div className="logo">
+          <div className="logo-icon">C</div>
+          <div>
+            <div className="logo-text">Cerberos SMS</div>
+            <div className="logo-sub">Plataforma de mensajería</div>
+          </div>
+        </div>
+        <nav>
+          <div className="nav-section">Menú</div>
+          {navItems.map(n => (
+            <button key={n.id} className={`nav-item ${page===n.id?'active':''}`} onClick={() => setPage(n.id)}>
+              <Icon d={n.icon}/> {n.label}
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-footer">
+          <div><span className="status-dot"/>Servidor activo</div>
+          <div style={{marginTop:4,fontSize:11,color:'var(--muted2)'}}>Cerberos Security © 2024</div>
+        </div>
+      </aside>
+
+      {/* MAIN */}
+      <main className="main">
+        <header className="topbar">
+          <div>
+            <div className="page-title">{pt.title}</div>
+            <div className="page-sub">{pt.sub}</div>
+          </div>
+        </header>
+        <div className="content">
+          <View/>
+        </div>
+      </main>
+    </>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

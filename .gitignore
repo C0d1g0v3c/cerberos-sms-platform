@@ -1,0 +1,22 @@
+# ─── Credenciales — NUNCA subir ───────────────────
+.env
+.env.local
+.env.production
+*.pem
+*.key
+
+# ─── Dependencias ─────────────────────────────────
+node_modules/
+
+# ─── Logs ─────────────────────────────────────────
+logs/
+*.log
+npm-debug.log*
+
+# ─── Sistema ──────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ─── Base de datos local ──────────────────────────
+*.sqlite
+*.db

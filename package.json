@@ -1,0 +1,29 @@
+{
+  "name": "cerberos-sms",
+  "version": "1.0.0",
+  "description": "Plataforma SMS Masivo — Cerberos Security",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "pg": "^8.11.3",
+    "bull": "^4.12.2",
+    "ioredis": "^5.3.2",
+    "libphonenumber-js": "^1.10.53",
+    "express-validator": "^7.0.1",
+    "multer": "^1.4.5-lts.1",
+    "csv-parse": "^5.5.3",
+    "morgan": "^1.10.0",
+    "winston": "^3.11.0",
+    "helmet": "^7.1.0",
+    "express-rate-limit": "^7.1.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  }
+}
